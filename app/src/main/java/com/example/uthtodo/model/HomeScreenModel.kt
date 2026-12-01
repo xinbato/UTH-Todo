@@ -1,4 +1,4 @@
-﻿package com.example.uthtodo.model
+package com.example.uthtodo.model
 
 data class UserHeaderModel(
     val userName: String = "Chào UTH!",
@@ -37,5 +37,6 @@ data class HomeScreenModel(
         CategorySummaryModel(1, "Học tập", 0, true),
         CategorySummaryModel(2, "Cuộc sống", 0, false)
     ),
-    val todayTasks: List<HomeTaskItem> = emptyList()
+    val todayTasks: List<HomeTaskItem> = emptyList(),
+    val isLoading: Boolean = false
 )

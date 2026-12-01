@@ -1,6 +1,7 @@
 ﻿package com.example.uthtodo.data.model
 
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.PropertyName
 import com.google.firebase.firestore.ServerTimestamp
 import java.util.Date
 
@@ -15,7 +16,9 @@ data class AppNotification(
     val title: String = "",
     val message: String = "",
     val type: String = "REMINDER", // REMINDER, OVERDUE, SYSTEM, DAILY_SUMMARY
-    val isRead: Boolean = false,
+    @get:PropertyName("isRead")
+    @set:PropertyName("isRead")
+    var isRead: Boolean = false,
     @ServerTimestamp
     val createdAt: Date? = null
 )

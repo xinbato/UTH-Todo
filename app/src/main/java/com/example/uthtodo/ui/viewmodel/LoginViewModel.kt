@@ -1,7 +1,8 @@
 ﻿package com.example.uthtodo.ui.viewmodel
 
+import android.app.Application
 import android.content.Context
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.uthtodo.data.repository.AuthRepository
 import com.example.uthtodo.data.repository.AuthUser
@@ -26,8 +27,9 @@ data class LoginUiState(
  * ViewModel managing Firebase Authentication & Google Sign-In state.
  */
 class LoginViewModel @JvmOverloads constructor(
-    private val authRepository: AuthRepository = FirebaseAuthRepositoryImpl()
-) : ViewModel() {
+    application: Application,
+    private val authRepository: AuthRepository = FirebaseAuthRepositoryImpl(context = application)
+) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()

@@ -56,6 +56,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.uthtodo.ui.components.EmptyStateView
+import com.example.uthtodo.ui.components.TaskCardSkeleton
 import com.example.uthtodo.ui.theme.BorderGray
 import com.example.uthtodo.ui.theme.Dimens
 import com.example.uthtodo.ui.theme.GrayBorder
@@ -86,6 +87,7 @@ data class TaskListScreenModel(
 fun TaskListScreen(
     modifier: Modifier = Modifier,
     model: TaskListScreenModel = TaskListScreenModel(),
+    isLoading: Boolean = false,
     onTaskToggle: (String) -> Unit = {},
     onTaskClick: (String) -> Unit = {},
     onTaskDelete: (String) -> Unit = {},
@@ -219,8 +221,12 @@ fun TaskListScreen(
                 }
             }
 
-            // Empty State
-            if (displayPending.isEmpty() && displayCompleted.isEmpty()) {
+            // Loading Skeleton or Empty State or Task List
+            if (isLoading) {
+                items(5) {
+                    TaskCardSkeleton()
+                }
+            } else if (displayPending.isEmpty() && displayCompleted.isEmpty()) {
                 item {
                     EmptyStateView(
                         title = if (searchQuery.isNotBlank()) stringResource(R.string.task_list_empty_search_title) else stringResource(R.string.task_list_empty_title),
@@ -393,5 +399,14 @@ private fun TaskCardItem(
 fun TaskListScreenPreview() {
     UTHTodoTheme {
         TaskListScreen()
+    }
+}
+
+@Preview(name = "Task List Screen Loading Light", showBackground = true)
+@Preview(name = "Task List Screen Loading Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun TaskListScreenLoadingPreview() {
+    UTHTodoTheme {
+        TaskListScreen(isLoading = true)
     }
 }

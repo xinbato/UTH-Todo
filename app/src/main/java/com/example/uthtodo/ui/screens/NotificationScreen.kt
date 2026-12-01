@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.example.uthtodo.R
 import com.example.uthtodo.data.model.AppNotification
 import com.example.uthtodo.ui.components.EmptyStateView
+import com.example.uthtodo.ui.components.NotificationCardSkeleton
 import com.example.uthtodo.ui.theme.BorderGray
 import com.example.uthtodo.ui.theme.Dimens
 import com.example.uthtodo.ui.theme.TextMuted
@@ -72,6 +73,7 @@ import java.util.Locale
 fun NotificationScreen(
     modifier: Modifier = Modifier,
     notifications: List<AppNotification> = emptyList(),
+    isLoading: Boolean = false,
     unreadCount: Int = 0,
     onNotificationClick: (AppNotification) -> Unit = {},
     onMarkAllReadClick: () -> Unit = {},
@@ -154,8 +156,21 @@ fun NotificationScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Notification List or Empty State
-            if (filteredNotifications.isEmpty()) {
+            // Notification List or Skeleton Loading or Empty State
+            if (isLoading) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        horizontal = Dimens.PaddingLarge,
+                        vertical = 8.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(4) {
+                        NotificationCardSkeleton()
+                    }
+                }
+            } else if (filteredNotifications.isEmpty()) {
                 val (emptyIcon, emptyTitle, emptySubtitle) = when (selectedFilterIndex) {
                     1 -> Triple(
                         Icons.Outlined.NotificationsActive,
@@ -453,6 +468,17 @@ fun NotificationScreenEmptyPreview() {
         NotificationScreen(
             unreadCount = 0,
             notifications = emptyList()
+        )
+    }
+}
+
+@Preview(name = "Notification Screen Loading Light", showBackground = true)
+@Preview(name = "Notification Screen Loading Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun NotificationScreenLoadingPreview() {
+    UTHTodoTheme {
+        NotificationScreen(
+            isLoading = true
         )
     }
 }

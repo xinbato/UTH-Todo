@@ -1,12 +1,13 @@
-﻿package com.example.uthtodo.ui.viewmodel
+package com.example.uthtodo.ui.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.uthtodo.data.model.AppNotification
 import com.example.uthtodo.data.repository.AuthRepository
 import com.example.uthtodo.data.repository.FirebaseAuthRepositoryImpl
-import com.example.uthtodo.data.repository.FirestoreNotificationRepositoryImpl
 import com.example.uthtodo.data.repository.NotificationRepository
+import com.example.uthtodo.data.repository.RoomNotificationRepositoryImpl
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,9 +37,10 @@ data class NotificationUiState(
  * ViewModel managing notification state and Firestore syncing.
  */
 class NotificationViewModel @JvmOverloads constructor(
-    private val notificationRepository: NotificationRepository = FirestoreNotificationRepositoryImpl(),
-    private val authRepository: AuthRepository = FirebaseAuthRepositoryImpl()
-) : ViewModel() {
+    application: Application,
+    private val notificationRepository: NotificationRepository = RoomNotificationRepositoryImpl.create(application),
+    private val authRepository: AuthRepository = FirebaseAuthRepositoryImpl(context = application)
+) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(NotificationUiState())
     val uiState: StateFlow<NotificationUiState> = _uiState.asStateFlow()
@@ -66,14 +68,15 @@ class NotificationViewModel @JvmOverloads constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     val notifications: StateFlow<List<AppNotification>> = currentUserIdFlow
         .flatMapLatest { uid ->
+            _uiState.update { it.copy(isLoading = true) }
             notificationRepository.getNotificationsFlow(uid)
                 .catch { e ->
-                    _uiState.update { it.copy(errorMessage = e.localizedMessage ?: "Lỗi tải thông báo") }
+                    _uiState.update { it.copy(isLoading = false, errorMessage = e.localizedMessage ?: "Lỗi tải thông báo") }
                     emit(emptyList())
                 }
         }
         .onEach { list ->
-            _uiState.update { it.copy(notifications = list) }
+            _uiState.update { it.copy(notifications = list, isLoading = false) }
         }
         .stateIn(
             scope = viewModelScope,

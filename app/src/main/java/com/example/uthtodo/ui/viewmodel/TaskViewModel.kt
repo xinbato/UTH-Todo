@@ -1,4 +1,4 @@
-﻿package com.example.uthtodo.ui.viewmodel
+package com.example.uthtodo.ui.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -8,9 +8,9 @@ import com.example.uthtodo.data.model.Subtask
 import com.example.uthtodo.data.model.Task
 import com.example.uthtodo.data.repository.AuthRepository
 import com.example.uthtodo.data.repository.FirebaseAuthRepositoryImpl
-import com.example.uthtodo.data.repository.FirestoreNotificationRepositoryImpl
-import com.example.uthtodo.data.repository.FirestoreTaskRepositoryImpl
 import com.example.uthtodo.data.repository.NotificationRepository
+import com.example.uthtodo.data.repository.RoomNotificationRepositoryImpl
+import com.example.uthtodo.data.repository.RoomTaskRepositoryImpl
 import com.example.uthtodo.data.repository.TaskRepository
 import com.example.uthtodo.data.repository.initials
 import com.example.uthtodo.model.CategorySummaryModel
@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -54,15 +55,18 @@ data class TaskUiState(
  */
 class TaskViewModel @JvmOverloads constructor(
     application: Application,
-    private val taskRepository: TaskRepository = FirestoreTaskRepositoryImpl(),
-    private val authRepository: AuthRepository = FirebaseAuthRepositoryImpl(),
-    private val notificationRepository: NotificationRepository = FirestoreNotificationRepositoryImpl()
+    private val taskRepository: TaskRepository = RoomTaskRepositoryImpl.create(application),
+    private val authRepository: AuthRepository = FirebaseAuthRepositoryImpl(context = application),
+    private val notificationRepository: NotificationRepository = RoomNotificationRepositoryImpl.create(application)
 ) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(TaskUiState())
     val uiState: StateFlow<TaskUiState> = _uiState.asStateFlow()
 
     private val _manualUserId = MutableStateFlow<String?>(null)
+
+    private val _isTasksLoading = MutableStateFlow(true)
+    val isTasksLoading: StateFlow<Boolean> = _isTasksLoading.asStateFlow()
 
     val currentUserIdFlow: Flow<String> = authRepository.currentUserFlow
         .map { it?.uid ?: "guest_user" }
@@ -74,8 +78,11 @@ class TaskViewModel @JvmOverloads constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     val tasks: StateFlow<List<Task>> = currentUserIdFlow
         .flatMapLatest { uid ->
+            _isTasksLoading.value = true
             taskRepository.getTasksFlow(uid)
+                .onEach { _isTasksLoading.value = false }
                 .catch { e ->
+                    _isTasksLoading.value = false
                     emit(emptyList())
                     _uiState.update { it.copy(errorMessage = e.localizedMessage ?: "Lỗi tải công việc") }
                 }
@@ -88,8 +95,9 @@ class TaskViewModel @JvmOverloads constructor(
 
     val homeUiState: StateFlow<HomeScreenModel> = combine(
         tasks,
-        authRepository.currentUserFlow
-    ) { taskList, user ->
+        authRepository.currentUserFlow,
+        _isTasksLoading
+    ) { taskList, user, isLoading ->
         val isGuest = user == null || user.isAnonymous
         val displayName = if (!isGuest && !user?.displayName.isNullOrBlank()) user!!.displayName!! else "UTH"
         val avatarUrl = if (!isGuest) user?.photoUrl else null
@@ -140,12 +148,13 @@ class TaskViewModel @JvmOverloads constructor(
                 motivationText = motivationText
             ),
             categories = categorySummaries,
-            todayTasks = homeTaskItems
+            todayTasks = homeTaskItems,
+            isLoading = isLoading
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = HomeScreenModel()
+        initialValue = HomeScreenModel(isLoading = true)
     )
 
     private val _selectedTask = MutableStateFlow<Task?>(null)

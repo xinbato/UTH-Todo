@@ -20,6 +20,8 @@ service cloud.firestore {
     //   - dueDate: timestamp or null (optional) - Target due date timestamp
     //   - hasReminder: bool (optional) - Flag indicating if alarm/reminder is active
     //   - isCompleted: bool (optional) - Task completion status
+    //   - subtasks: list of Subtask maps (optional, 0..12 items) - Embedded checklist items
+    //       { id: string (1..128 chars), title: string (1..200 chars), isCompleted: bool }
     //   - createdAt: timestamp or null (optional, immutable) - Creation server timestamp
     //
     // Collection: notifications
@@ -65,10 +67,37 @@ service cloud.firestore {
     // Mandatory: Invoked in BOTH create and update operations
     // ===============================================================
 
+    // Validate a single embedded Subtask map {id, title, isCompleted}
+    function isValidSubtask(item) {
+      return item is map &&
+             item.keys().hasOnly(['id', 'title', 'isCompleted']) &&
+             item.id is string && item.id.size() > 0 && item.id.size() <= 128 &&
+             item.title is string && item.title.size() > 0 && item.title.size() <= 200 &&
+             item.isCompleted is bool;
+    }
+
+    // Firestore Rules CEL lacks list iteration; validate elements up to 12 items within expression limits
+    function isValidSubtasks(subtasks) {
+      return subtasks is list &&
+             subtasks.size() <= 12 &&
+             (subtasks.size() <= 0 || isValidSubtask(subtasks[0])) &&
+             (subtasks.size() <= 1 || isValidSubtask(subtasks[1])) &&
+             (subtasks.size() <= 2 || isValidSubtask(subtasks[2])) &&
+             (subtasks.size() <= 3 || isValidSubtask(subtasks[3])) &&
+             (subtasks.size() <= 4 || isValidSubtask(subtasks[4])) &&
+             (subtasks.size() <= 5 || isValidSubtask(subtasks[5])) &&
+             (subtasks.size() <= 6 || isValidSubtask(subtasks[6])) &&
+             (subtasks.size() <= 7 || isValidSubtask(subtasks[7])) &&
+             (subtasks.size() <= 8 || isValidSubtask(subtasks[8])) &&
+             (subtasks.size() <= 9 || isValidSubtask(subtasks[9])) &&
+             (subtasks.size() <= 10 || isValidSubtask(subtasks[10])) &&
+             (subtasks.size() <= 11 || isValidSubtask(subtasks[11]));
+    }
+
     function isValidTask(data) {
       return hasOnlyAllowedFields([
         'id', 'userId', 'title', 'note', 'category', 'priority',
-        'timeText', 'dueDate', 'hasReminder', 'isCompleted', 'createdAt'
+        'timeText', 'dueDate', 'hasReminder', 'isCompleted', 'subtasks', 'createdAt'
       ]) &&
       data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
       data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
@@ -80,6 +109,7 @@ service cloud.firestore {
       (!('dueDate' in data) || data.dueDate == null || data.dueDate is timestamp) &&
       (!('hasReminder' in data) || data.hasReminder is bool) &&
       (!('isCompleted' in data) || data.isCompleted is bool) &&
+      (!('subtasks' in data) || isValidSubtasks(data.subtasks)) &&
       (!('createdAt' in data) || data.createdAt == null || data.createdAt is timestamp);
     }
 

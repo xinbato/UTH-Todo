@@ -73,7 +73,10 @@ import androidx.compose.ui.unit.sp
 import com.example.uthtodo.model.CategorySummaryModel
 import com.example.uthtodo.model.HomeScreenModel
 import com.example.uthtodo.model.HomeTaskItem
+import com.example.uthtodo.ui.components.CategoryCardsSkeleton
 import com.example.uthtodo.ui.components.EmptyStateView
+import com.example.uthtodo.ui.components.TaskCardSkeleton
+import com.example.uthtodo.ui.components.TodayProgressCardSkeleton
 import com.example.uthtodo.ui.components.UserAvatar
 import com.example.uthtodo.ui.theme.BorderGray
 import com.example.uthtodo.ui.theme.Dimens
@@ -92,6 +95,7 @@ import com.example.uthtodo.ui.theme.WhiteAlpha90
 fun HomeScreen(
     modifier: Modifier = Modifier,
     model: HomeScreenModel = HomeScreenModel(),
+    isLoading: Boolean = model.isLoading,
     unreadNotificationCount: Int = 0,
     onNotificationClick: () -> Unit = {},
     onTaskToggle: (String) -> Unit = {},
@@ -156,17 +160,25 @@ fun HomeScreen(
 
             // Today Progress Banner Card
             item {
-                TodayProgressCard(
-                    completedCount = model.progress.completedCount,
-                    totalCount = model.progress.totalCount,
-                    percentage = model.progress.percentage,
-                    motivationText = dynamicMotivation
-                )
+                if (isLoading) {
+                    TodayProgressCardSkeleton()
+                } else {
+                    TodayProgressCard(
+                        completedCount = model.progress.completedCount,
+                        totalCount = model.progress.totalCount,
+                        percentage = model.progress.percentage,
+                        motivationText = dynamicMotivation
+                    )
+                }
             }
 
             // Category Cards Row
             item {
-                CategoryCardsRow(categories = model.categories)
+                if (isLoading) {
+                    CategoryCardsSkeleton()
+                } else {
+                    CategoryCardsRow(categories = model.categories)
+                }
             }
 
             // Today Tasks Header
@@ -193,7 +205,11 @@ fun HomeScreen(
             }
 
             // Tasks List
-            if (model.todayTasks.isEmpty()) {
+            if (isLoading) {
+                items(3) {
+                    TaskCardSkeleton()
+                }
+            } else if (model.todayTasks.isEmpty()) {
                 item {
                     EmptyStateView(
                         title = stringResource(R.string.home_empty_title),
@@ -622,7 +638,16 @@ private fun NavigationTabItem(
 @Composable
 fun HomeScreenPreview() {
     UTHTodoTheme {
-        HomeScreen()
+        HomeScreen(isLoading = false)
+    }
+}
+
+@Preview(name = "Home Screen Loading Light", showBackground = true)
+@Preview(name = "Home Screen Loading Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun HomeScreenLoadingPreview() {
+    UTHTodoTheme {
+        HomeScreen(isLoading = true)
     }
 }
 

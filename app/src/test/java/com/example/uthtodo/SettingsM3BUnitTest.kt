@@ -31,6 +31,9 @@ class SettingsM3BUnitTest {
         private val _fontScale = MutableStateFlow(1.0f)
         override val fontScale: StateFlow<Float> = _fontScale.asStateFlow()
 
+        private val _languageCode = MutableStateFlow("vi")
+        override val languageCode: StateFlow<String> = _languageCode.asStateFlow()
+
         override fun setThemeMode(mode: Int) {
             _themeMode.value = mode
         }
@@ -53,6 +56,10 @@ class SettingsM3BUnitTest {
 
         override suspend fun setFontScale(scale: Float) {
             _fontScale.value = scale
+        }
+
+        override fun setLanguageCode(code: String) {
+            _languageCode.value = code
         }
     }
 

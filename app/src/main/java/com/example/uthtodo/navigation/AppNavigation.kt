@@ -1,4 +1,4 @@
-﻿package com.example.uthtodo.navigation
+package com.example.uthtodo.navigation
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable
@@ -47,6 +47,7 @@ fun AppNavigation(
     val context = LocalContext.current
     val loginUiState by loginViewModel.uiState.collectAsStateWithLifecycle()
     val taskUiState by taskViewModel.uiState.collectAsStateWithLifecycle()
+    val isTasksLoading by taskViewModel.isTasksLoading.collectAsStateWithLifecycle()
     val tasks by taskViewModel.tasks.collectAsStateWithLifecycle()
     val selectedTask by taskViewModel.selectedTask.collectAsStateWithLifecycle()
     val notifications by notificationViewModel.notifications.collectAsStateWithLifecycle()
@@ -176,6 +177,7 @@ fun AppNavigation(
 
             HomeScreen(
                 model = homeUiState,
+                isLoading = homeUiState.isLoading,
                 unreadNotificationCount = unreadNotificationCount,
                 onNotificationClick = {
                     navController.navigate(ScreenRoute.Notification.route)
@@ -238,6 +240,7 @@ fun AppNavigation(
 
             TaskListScreen(
                 model = listModel,
+                isLoading = isTasksLoading,
                 onTaskToggle = { taskId ->
                     val task = tasks.find { it.id == taskId }
                     if (task != null) {
@@ -288,6 +291,7 @@ fun AppNavigation(
         composable(ScreenRoute.Notification.route) {
             NotificationScreen(
                 notifications = notifications,
+                isLoading = notificationUiState.isLoading,
                 unreadCount = unreadNotificationCount,
                 onNotificationClick = { item ->
                     notificationViewModel.markAsRead(item.id)
